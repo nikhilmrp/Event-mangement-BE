@@ -1,7 +1,16 @@
+export interface MyEarningEventDto {
+  event_id: number;
+  event_name: string;
+  client_name: string;
+  // Commission for agents, payout for vendors.
+  amount: number;
+}
+
 export interface MyEarningsResponseDto {
   profile_id: number;
   total_earnings: number;
   completed_events: number;
+  events: MyEarningEventDto[];
 }
 
 export interface EarningsListItemDto {

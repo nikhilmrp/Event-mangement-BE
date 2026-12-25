@@ -1,7 +1,13 @@
-import { EarningsListItemDto, MyEarningsResponseDto } from "@dto/earnings.dto";
+import {
+  EarningsListItemDto,
+  MyEarningEventDto,
+  MyEarningsResponseDto,
+} from "@dto/earnings.dto";
 import { UserRole } from "@models/User.model";
 import agentProfileRepository from "@repositories/agentProfile.repository";
-import eventEarningRepository from "@repositories/eventEarning.repository";
+import clientRepository from "@repositories/client.repository";
+import eventRepository from "@repositories/event.repository";
+import eventEarningRepository, { EarningOwnerField } from "@repositories/eventEarning.repository";
 import userRepository from "@repositories/user.repository";
 import vendorProfileRepository from "@repositories/vendorProfile.repository";
 import ApiError from "@utils/ApiError";
@@ -72,14 +78,41 @@ class EarningsService {
   };
 
   private totalFor = async (
-    ownerField: "agent_profile_id" | "vendor_profile_id",
+    ownerField: EarningOwnerField,
     profileId: number,
   ): Promise<MyEarningsResponseDto> => {
-    const [row] = await eventEarningRepository.sumByOwner(ownerField, [profileId]);
+    const [[row], perEvent] = await Promise.all([
+      eventEarningRepository.sumByOwner(ownerField, [profileId]),
+      eventEarningRepository.sumByOwnerPerEvent(ownerField, profileId),
+    ]);
+
+    const events = await eventRepository.findByIds(perEvent.map((r) => r.event_id));
+    const clients = await clientRepository.findByIds([...new Set(events.map((e) => e.client_id))]);
+    const eventById = new Map(events.map((e) => [e.id, e]));
+    const clientById = new Map(clients.map((c) => [c.id, c]));
+
+    const eventItems = perEvent
+      .map((r) => {
+        const event = eventById.get(r.event_id);
+        const client = event ? clientById.get(event.client_id) : undefined;
+        return {
+          item: {
+            event_id: r.event_id,
+            event_name: event?.event_name ?? "",
+            client_name: client?.name ?? "",
+            amount: r.amount,
+          } as MyEarningEventDto,
+          completedAt: event?.completed_at ? new Date(event.completed_at).getTime() : 0,
+        };
+      })
+      .sort((a, b) => b.completedAt - a.completedAt || b.item.event_id - a.item.event_id)
+      .map((x) => x.item);
+
     return {
       profile_id: profileId,
       total_earnings: row?.total_earnings ?? 0,
       completed_events: row?.completed_events ?? 0,
+      events: eventItems,
     };
   };
 }
