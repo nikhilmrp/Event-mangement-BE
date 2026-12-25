@@ -1116,6 +1116,7 @@ GET    /api/v1/config/get-vendor-catogories-by-vendor-type-id/:vendor_type_id  [
 
 POST   /api/v1/profile/agent/create-agent-profile                    [Auth]
 POST   /api/v1/profile/agent/bank-details/create-bank-details        [Auth + AGENT]
+GET    /api/v1/profile/agent/my-earnings                             [Auth + AGENT]
 
 POST   /api/v1/profile/vendor/create-vendor-profile                  [Auth]
 POST   /api/v1/profile/vendor/create-service-details                 [Auth]
@@ -1126,11 +1127,13 @@ POST   /api/v1/profile/vendor/bank-details/create-bank-details       [Auth + VEN
 POST   /api/v1/profile/vendor/add-unavailability                     [Auth]
 GET    /api/v1/profile/vendor/get-unavailability-by-id/:userId       [Auth]
 GET    /api/v1/profile/vendor/get-my-bookings                        [Auth + VENDOR]
+GET    /api/v1/profile/vendor/my-earnings                            [Auth + VENDOR]
 
 GET    /api/v1/profile/general/get-profile-details                          [Auth ]
 GET    /api/v1/profile/general/get-profile-details-by-id/:profileId         [Auth ]
 PATCH  /api/v1/profile/general/approve-user-profile/:userId                 [Auth ]
 PATCH  /api/v1/profile/general/suspend-user/:userId                         [Auth + ADMIN]
+GET    /api/v1/profile/general/get-earnings?role=agent|vendor&search=       [Auth + ADMIN]
 
 POST   /api/v1/upload/images                   [Auth, multipart]
 
