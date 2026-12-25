@@ -713,13 +713,22 @@ Earnings are written when an admin completes an event (see [`PATCH /events/:even
 ```json
 {
   "statusCode": 200,
-  "data": { "profile_id": 3, "total_earnings": 8000, "completed_events": 1 },
+  "data": {
+    "profile_id": 3,
+    "total_earnings": 8000,
+    "completed_events": 1,
+    "events": [
+      { "event_id": 7, "event_name": "Sharma Wedding", "client_name": "Anil Sharma", "amount": 8000 }
+    ]
+  },
   "message": "Earnings fetched successfully",
   "success": true
 }
 ```
 
-Returns 404 if the caller has no agent/vendor profile. Totals are `0` until an event completes.
+`events` lists each completed event once, newest first. `amount` is the caller's share of that event: the agent's commission (summed across all vendors on the event) or the vendor's payout.
+
+Returns 404 if the caller has no agent/vendor profile. Totals are `0` and `events` is `[]` until an event completes.
 
 #### `GET /general/get-earnings?role=agent|vendor&search=`
 

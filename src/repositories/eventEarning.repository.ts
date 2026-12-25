@@ -14,6 +14,11 @@ export interface EarningTotalRow {
   completed_events: number;
 }
 
+export interface EarningEventRow {
+  event_id: number;
+  amount: number;
+}
+
 class EventEarningRepository {
   bulkCreate = async (
     rows: EventEarningCreationAttributes[],
@@ -42,6 +47,24 @@ class EventEarningRepository {
       profile_id: Number(r.profile_id),
       total_earnings: Number(r.total_earnings ?? 0),
       completed_events: Number(r.completed_events ?? 0),
+    }));
+  };
+
+  // One profile's share summed per event (an agent has one row per vendor on an event).
+  sumByOwnerPerEvent = async (
+    ownerField: EarningOwnerField,
+    profileId: number,
+  ): Promise<EarningEventRow[]> => {
+    const rows = (await EventEarning.findAll({
+      where: { [ownerField]: profileId },
+      attributes: ["event_id", [fn("SUM", col(AMOUNT_FIELD_BY_OWNER[ownerField])), "amount"]],
+      group: ["event_id"],
+      raw: true,
+    })) as unknown as { event_id: number; amount: string }[];
+
+    return rows.map((r) => ({
+      event_id: Number(r.event_id),
+      amount: Number(r.amount ?? 0),
     }));
   };
 }
