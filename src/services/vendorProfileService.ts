@@ -4,6 +4,8 @@ import {
   CreateServiceDetailsDto,
   CreateVendorProfileDto,
   PricingDetailsResponseDto,
+  RemoveWorkGalleryDto,
+  RemoveWorkGalleryResponseDto,
   ServiceDetailsResponseDto,
   UploadWorkGalleryDto,
   UploadWorkGalleryResponseDto,
@@ -20,6 +22,7 @@ import vendorProfileRepository from "@repositories/vendorProfile.repository";
 import vendorProfileCategoryRepository from "@repositories/vendorProfileCategory.repository";
 import VendorProfileLocationRepository from "@repositories/vendorProfileLocation.repository";
 import vendorWorkLinkRepository from "@repositories/vendorWorkLink.repository";
+import uploadService from "@services/upload.service";
 import ApiError from "@utils/ApiError";
 
 class VendorProfileService {
@@ -172,6 +175,41 @@ class VendorProfileService {
         work_links: workLinks.map((l) => ({ id: l.id, url: l.url })),
       };
     });
+  };
+
+  removeWorkGalleryItems = async (
+    data: RemoveWorkGalleryDto,
+  ): Promise<RemoveWorkGalleryResponseDto> => {
+    const { user_id, image_ids, work_link_ids } = data;
+    const vendorProfile = await vendorProfileRepository.findByUserId(user_id);
+    if (!vendorProfile) {
+      throw ApiError.notFound("Vendor profile not found");
+    }
+
+    const [images, workLinks] = await Promise.all([
+      VendorGalleryRespository.findByIdsAndVendorProfileId(image_ids, vendorProfile.id),
+      vendorWorkLinkRepository.findByIdsAndVendorProfileId(work_link_ids, vendorProfile.id),
+    ]);
+    if (images.length !== image_ids.length) {
+      throw ApiError.notFound("Some of the gallery images are not found");
+    }
+    if (workLinks.length !== work_link_ids.length) {
+      throw ApiError.notFound("Some of the work links are not found");
+    }
+
+    await sequelize.transaction(async (tx) => {
+      await VendorGalleryRespository.deleteByIds(image_ids, vendorProfile.id, tx);
+      await vendorWorkLinkRepository.deleteByIds(work_link_ids, vendorProfile.id, tx);
+    });
+
+    // Only after the DB commit, so a rollback never leaves rows pointing at deleted files.
+    await uploadService.deleteByUrls(images.map((i) => i.image_url));
+
+    return {
+      vendor_profile_id: vendorProfile.id,
+      removed_image_ids: images.map((i) => i.id),
+      removed_work_link_ids: workLinks.map((l) => l.id),
+    };
   };
 
   getVendorProfileDetailsById = async (

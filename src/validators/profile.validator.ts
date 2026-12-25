@@ -191,3 +191,28 @@ export const uploadWorkGallerySchema = Joi.object({
     "array.base": "Work links must be an array",
   }),
 }).options({ stripUnknown: true });
+
+const idArray = (label: string) =>
+  Joi.array()
+    .items(Joi.number().integer().positive())
+    .unique()
+    .default([])
+    .messages({
+      "array.base": `${label} must be an array`,
+      "array.unique": `${label} must not contain duplicates`,
+      "number.base": `${label} must contain positive integers`,
+      "number.positive": `${label} must contain positive integers`,
+    });
+
+export const removeWorkGallerySchema = Joi.object({
+  image_ids: idArray("Image ids"),
+  work_link_ids: idArray("Work link ids"),
+})
+  .custom((value, helpers) => {
+    if (!value.image_ids.length && !value.work_link_ids.length) {
+      return helpers.error("any.custom");
+    }
+    return value;
+  })
+  .messages({ "any.custom": "Provide at least one image id or work link id to remove" })
+  .options({ stripUnknown: true });

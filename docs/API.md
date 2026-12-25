@@ -419,6 +419,42 @@ The response returns `vendor_profile_id`, `image_urls` (`[{ id, image_url }]`) a
 
 ---
 
+#### `DELETE /remove-work-gallery`
+
+**Role required:** `VENDOR`
+
+Removes gallery images and/or work links belonging to the authenticated vendor (vendor is resolved from the JWT, not the request body). All-or-nothing: if any id doesn't exist or belongs to another vendor, the request fails with `404` and nothing is removed. After the database delete commits, the removed images are also deleted from S3 (best effort, only for URLs in the configured bucket; S3 failures are logged and do not fail the request). `profile_step` is not changed.
+
+**Body (JSON):**
+
+| Field           | Type     | Required | Rules                                         |
+| --------------- | -------- | -------- | --------------------------------------------- |
+| `image_ids`     | number[] | No\*     | Unique positive integers (gallery image `id`) |
+| `work_link_ids` | number[] | No\*     | Unique positive integers (work link `id`)     |
+
+\* At least one of the two arrays must be non-empty, otherwise `400`.
+
+**Example:**
+
+```json
+{
+  "image_ids": [12, 13],
+  "work_link_ids": [4]
+}
+```
+
+**Response `data`:**
+
+```json
+{
+  "vendor_profile_id": 3,
+  "removed_image_ids": [12, 13],
+  "removed_work_link_ids": [4]
+}
+```
+
+---
+
 #### `POST /bank-details/create-bank-details`
 
 **Role required:** `VENDOR`
@@ -1076,6 +1112,7 @@ POST   /api/v1/profile/vendor/create-vendor-profile                  [Auth]
 POST   /api/v1/profile/vendor/create-service-details                 [Auth]
 POST   /api/v1/profile/vendor/create-pricing-details                 [Auth]
 POST   /api/v1/profile/vendor/upload-work-gallery                    [Auth]
+DELETE /api/v1/profile/vendor/remove-work-gallery                    [Auth + VENDOR]
 POST   /api/v1/profile/vendor/bank-details/create-bank-details       [Auth + VENDOR]
 POST   /api/v1/profile/vendor/add-unavailability                     [Auth]
 GET    /api/v1/profile/vendor/get-unavailability-by-id/:userId       [Auth]

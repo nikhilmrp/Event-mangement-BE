@@ -83,6 +83,18 @@ export interface UploadWorkGalleryResponseDto {
   work_links: WorkLink[];
 }
 
+export interface RemoveWorkGalleryDto {
+  user_id: number;
+  image_ids: number[];
+  work_link_ids: number[];
+}
+
+export interface RemoveWorkGalleryResponseDto {
+  vendor_profile_id: number;
+  removed_image_ids: number[];
+  removed_work_link_ids: number[];
+}
+
 export interface AddVendorUnavailabilityDto {
   user_id: number;
   unavailable_date: string;

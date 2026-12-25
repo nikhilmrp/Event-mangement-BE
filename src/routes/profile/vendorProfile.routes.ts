@@ -11,6 +11,7 @@ import {
   createPricingDetailsSchema,
   createServiceDetailsSchema,
   createVendorProfileSchema,
+  removeWorkGallerySchema,
   uploadWorkGallerySchema,
 } from "@validators/profile.validator";
 import { Router } from "express";
@@ -40,6 +41,13 @@ router.post(
   authenticate,
   validate(uploadWorkGallerySchema),
   vendorProfileController.uploadWorkGalleryImages,
+);
+router.delete(
+  "/remove-work-gallery",
+  authenticate,
+  validateUserRole(UserRole.VENDOR),
+  validate(removeWorkGallerySchema),
+  vendorProfileController.removeWorkGalleryItems,
 );
 
 router.post(

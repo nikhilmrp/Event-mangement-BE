@@ -26,3 +26,17 @@ export const getPublicUrl = (key: string): string => {
 
   return `https://${s3Config.bucket}.s3.${s3Config.region}.amazonaws.com/${key}`;
 };
+
+/**
+ * Inverse of getPublicUrl: returns the S3 object key for a URL that points at our bucket,
+ * or null for URLs that don't (e.g. external links).
+ */
+export const getKeyFromUrl = (url: string): string | null => {
+  const prefixes = [getPublicUrl(""), `https://${s3Config.bucket}.s3.${s3Config.region}.amazonaws.com/`];
+  for (const prefix of prefixes) {
+    if (s3Config.bucket && url.startsWith(prefix) && url.length > prefix.length) {
+      return decodeURIComponent(url.slice(prefix.length).split("?")[0]);
+    }
+  }
+  return null;
+};
